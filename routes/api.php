@@ -57,6 +57,10 @@ Route::prefix('v1')->group(function () {
 
         Route::get('products', [InterfaceController::class, 'products']);
         Route::get('products/{id}', [InterfaceController::class, 'showProduct']);
+
+        Route::post('orders', [InterfaceController::class, 'storeOrder']);
+        Route::get('orders', [InterfaceController::class, 'orders']);
+        Route::get('orders/{id}', [InterfaceController::class, 'showOrder']);
     });
 
 });

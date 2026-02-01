@@ -34,7 +34,7 @@ return new class extends Migration
             $table->text('features')->nullable();
 
             $table->unsignedBigInteger('user_add_id')->nullable();
-            $table->unsignedBigInteger('catogery_id')->nullable();
+            $table->unsignedBigInteger('category_id')->nullable();
 
             $table->timestamps();
 

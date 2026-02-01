@@ -17,9 +17,9 @@ return new class extends Migration
             $table->unsignedBigInteger('order_id');
             $table->unsignedBigInteger('product_id');
             $table->unsignedBigInteger('user_id')->nullable();
-            $table->integer('quantity');
-            $table->decimal('unit_price', 12, 2);
-            $table->decimal('subtotal', 12, 2);
+            $table->integer('quantity')->default(1);
+            $table->decimal('unit_price', 12, 2)->default(0);
+            $table->decimal('subtotal', 12, 2)->default(0);
             $table->text('notes')->nullable();
             $table->timestamps();
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');

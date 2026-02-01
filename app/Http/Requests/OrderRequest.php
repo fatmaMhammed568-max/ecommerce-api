@@ -16,7 +16,7 @@ class OrderRequest extends FormRequest
         return [
             'user_id' => 'required|exists:users,id',
             'status' => 'required|string|max:50',
-            'total' => 'required|numeric|min:0',
+            'total_amount' => 'required|numeric|min:0',
             'notes' => 'nullable|string',
             'order_items' => 'required|array|min:1',
             'order_items.*.product_id' => 'required|exists:products,id',

@@ -38,7 +38,9 @@ class Order extends Model
 
     // علاقة مع عناصر الطلب
     public function orderItems()
-    {
-        return $this->hasMany(OrderItem::class, 'order_id');
-    }
+{
+    return $this->hasMany(OrderItem::class);
+}
+
+    
 }

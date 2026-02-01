@@ -125,4 +125,69 @@ class InterfaceController extends Controller
             'auth_user' => $user,
         ]);
     }
+    public function storeOrder(Request $request)
+{
+    $user = $this->getAuthUserFromRequest($request);
+    if (!$user) {
+        return response()->json([
+            'status' => false,
+            'message' => 'المستخدم غير مسجل'
+        ], 401);
+    }
+
+    $request->validate([
+        'items' => 'required|array',
+        'items.*.product_id' => 'required|exists:products,id',
+        'items.*.quantity' => 'required|integer|min:1',
+    ]);
+
+    $order = $this->service->createOrder($user, $request->items);
+
+    return response()->json([
+        'status' => true,
+        'message' => 'تم إنشاء الأوردر بنجاح',
+        'data' => $order
+    ]);
+}
+public function orders(Request $request)
+{
+    $user = $this->getAuthUserFromRequest($request);
+    if (!$user) {
+        return response()->json([
+            'status' => false,
+            'message' => 'المستخدم غير مسجل'
+        ], 401);
+    }
+
+    $orders = $this->service->getUserOrders($user);
+
+    return response()->json([
+        'status' => true,
+        'data' => $orders
+    ]);
+}
+public function showOrder($id, Request $request)
+{
+    $user = $this->getAuthUserFromRequest($request);
+    if (!$user) {
+        return response()->json([
+            'status' => false,
+            'message' => 'المستخدم غير مسجل'
+        ], 401);
+    }
+
+    $order = $this->service->getOrderById($user, $id);
+    if (!$order) {
+        return response()->json([
+            'status' => false,
+            'message' => 'الأوردر غير موجود'
+        ], 404);
+    }
+
+    return response()->json([
+        'status' => true,
+        'data' => $order
+    ]);
+}
+
 }

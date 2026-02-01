@@ -12,13 +12,13 @@ return new class extends Migration
             $table->id();
             $table->string('order_number')->unique()->nullable();
             $table->unsignedBigInteger('user_id')->nullable();
-            $table->decimal('total_amount', 12, 2);
+            $table->decimal('total_amount', 10, 2)->default(0);
             $table->enum('payment_method', ['bank_transfer', 'cod'])->default('bank_transfer');
             $table->enum('status', ['pending', 'processing', 'shipped', 'completed', 'cancelled'])->default('pending');
             $table->string('payment_receipt')->nullable();
             $table->json('shipping_address')->nullable();
             $table->json('billing_address')->nullable();
-            $table->string('tracking_number')->nullable();
+            $table->string(column: 'tracking_number')->nullable();
             $table->string('tracking_url')->nullable();
             $table->text('notes')->nullable();
             $table->unsignedBigInteger('address_id')->nullable();

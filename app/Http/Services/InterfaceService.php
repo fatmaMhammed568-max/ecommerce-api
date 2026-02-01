@@ -4,10 +4,8 @@ namespace App\Http\Services;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\ProductImage;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\User;
 
 class InterfaceService
 {
@@ -288,4 +286,48 @@ class InterfaceService
             'variants' => $variants,
         ];
     }
+    public function createOrder($user, $items)
+{
+    $order = Order::create([
+        'user_id' => $user->id,
+        'status' => 'pending',
+        'total' => 0,
+    ]);
+
+    $total = 0;
+
+    foreach ($items as $item) {
+        $product = Product::find($item['product_id']);
+        if (!$product) continue;
+
+        $price = $product->price * $item['quantity'];
+        $total += $price;
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'price' => $product->price,
+            'quantity' => $item['quantity'],
+        ]);
+    }
+
+    $order->update(['total' => $total]);
+
+    return $order->load('orderItems.product');
+}
+public function getUserOrders($user)
+{
+    return Order::with('orderItems.product')
+        ->where('user_id', $user->id)
+        ->latest()
+        ->get();
+}
+public function getOrderById($user, $orderId)
+{
+    return Order::with('orderItems.product')
+        ->where('user_id', $user->id)
+        ->where('id', $orderId)
+        ->first();
+}
+
 }

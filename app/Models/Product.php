@@ -61,8 +61,8 @@ class Product extends Model
     }
 
     // الفاريانت (لو مستخدمها)
-    // public function variants()
-    // {
-    //     return $this->hasMany(ProductVariant::class, 'product_id');
-    // }
+     public function variants()
+     {
+     return $this->hasMany(ProductVariant::class, 'product_id');
+     }
 }
