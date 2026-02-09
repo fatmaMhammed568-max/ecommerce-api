@@ -27,7 +27,7 @@ class Product extends Model
         'details',
         'features',
         'user_add_id',
-        'catogery_id',
+        'category_id',
     ];
 
     protected $casts = [

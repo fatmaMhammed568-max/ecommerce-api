@@ -5,8 +5,8 @@ namespace App\Http\Services;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 class UserService
 {
@@ -17,73 +17,134 @@ class UserService
         $this->model = $model;
     }
 
-    // عرض المستخدمين مع بحث وتصفح
-    public function indexUser($search = null, $perPage = 10)
+    /**
+     * قائمة المستخدمين مع إمكانية البحث والتصفية
+     */
+    public function indexUser($searchUser = null, $perPageUser = 10)
     {
-        return $this->model->when($search, function ($query) use ($search) {
-            $query->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
-        })->paginate($perPage);
+        return $this->model->when($searchUser, function ($query) use ($searchUser) {
+            $query->where('name', 'like', "%{$searchUser}%")
+                ->orWhere('email', 'like', "%{$searchUser}%")
+                ->orWhere('phone', 'like', "%{$searchUser}%");
+        })->paginate($perPageUser);
     }
 
-    // إنشاء مستخدم
+    /**
+     * إنشاء مستخدم جديد
+     */
     public function storeUser(array $requestData)
     {
         try {
-            $data = Arr::only($requestData, ['name','email','phone','password','address','role']);
+            $data = Arr::only($requestData, [
+                'name',
+                'email',
+                'phone',
+                'password',
+                'address',
+                'role',
+                'user_add_id',
+            ]);
+
             $data['password'] = Hash::make($data['password']);
             $data['user_add_id'] = Auth::id();
 
             $user = $this->model->create($data);
 
-            return ['status'=>true,'message'=>'تم إنشاء المستخدم بنجاح','data'=>$user];
+            return [
+                'status' => true,
+                'message' => 'تم إنشاء المستخدم بنجاح',
+                'data' => $user
+            ];
         } catch (\Exception $e) {
-            Log::error('User creation failed: '.$e->getMessage());
-            return ['status'=>false,'message'=>'حدث خطأ أثناء إنشاء المستخدم'];
+            Log::error('User creation failed: ' . $e->getMessage());
+
+            return [
+                'status' => false,
+                'message' => 'حدث خطأ أثناء إنشاء المستخدم'
+            ];
         }
     }
 
-    // جلب مستخدم واحد
+    /**
+     * استرجاع بيانات مستخدم للتعديل
+     */
     public function editUser($userId)
     {
         return $this->model->find($userId);
     }
 
-    // تحديث مستخدم
+    /**
+     * تحديث بيانات مستخدم
+     */
     public function updateUser(array $requestData, $userId)
     {
         try {
             $user = $this->model->find($userId);
-            if (!$user) return ['status'=>false,'message'=>'المستخدم غير موجود'];
 
-            $data = Arr::only($requestData, ['name','email','phone','address','role']);
+            if (!$user) {
+                return [
+                    'status' => false,
+                    'message' => 'المستخدم غير موجود'
+                ];
+            }
+
+            $data = Arr::only($requestData, [
+                'name',
+                'email',
+                'phone',
+                'address',
+                'role',
+            ]);
+
+            // إضافة كلمة السر فقط لو موجودة ومدخولة
             if (!empty($requestData['password'])) {
                 $data['password'] = Hash::make($requestData['password']);
             }
 
             $user->update($data);
 
-            return ['status'=>true,'message'=>'تم تحديث بيانات المستخدم بنجاح','data'=>$user];
+            return [
+                'status' => true,
+                'message' => 'تم تحديث بيانات المستخدم بنجاح',
+                'data' => $user
+            ];
         } catch (\Exception $e) {
-            Log::error('User update failed: '.$e->getMessage());
-            return ['status'=>false,'message'=>'حدث خطأ أثناء التحديث'];
+            Log::error('User update failed: ' . $e->getMessage());
+            return [
+                'status' => false,
+                'message' => 'حدث خطأ أثناء التحديث: ' 
+            ];
         }
     }
 
-    // حذف مستخدم
+    /**
+     * حذف مستخدم
+     */
     public function destroyUser($userId)
     {
         try {
             $user = $this->model->find($userId);
-            if (!$user) return ['status'=>false,'message'=>'المستخدم غير موجود'];
+
+            if (!$user) {
+                return [
+                    'status' => false,
+                    'message' => 'المستخدم غير موجود'
+                ];
+            }
 
             $user->delete();
 
-            return ['status'=>true,'message'=>'تم حذف المستخدم بنجاح'];
+            return [
+                'status' => true,
+                'message' => 'تم حذف المستخدم بنجاح'
+            ];
         } catch (\Exception $e) {
-            Log::error('User deletion failed: '.$e->getMessage());
-            return ['status'=>false,'message'=>'حدث خطأ أثناء حذف المستخدم'];
+            Log::error('User deletion failed: ' . $e->getMessage());
+
+            return [
+                'status' => false,
+                'message' => 'حدث خطأ أثناء حذف المستخدم'
+            ];
         }
     }
 }

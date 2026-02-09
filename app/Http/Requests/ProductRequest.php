@@ -39,19 +39,21 @@ class ProductRequest extends FormRequest
             'features'    => 'nullable|string',
             'details'     => 'nullable|string',
 
-            'price'          => 'required|numeric',
-            'compare_price'  => 'nullable|numeric',
-            'cost_price'     => 'nullable|numeric',
-            'weight'         => 'nullable|numeric',
-            'quantity'       => 'nullable|integer',
+            'price'         => 'required|numeric',
+            'compare_price' => 'nullable|numeric',
+            'cost_price'    => 'nullable|numeric',
+            'weight'        => 'nullable|numeric',
+            'quantity'      => 'nullable|integer',
 
             'dimensions' => 'nullable|array',
 
+            // الصورة الأساسية
             'main_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
 
+            // المستخدم (اختياري – غالبًا من Auth)
             'user_add_id' => 'nullable|exists:users,id',
 
-            // ✔️ ده المهم
+            // التصنيف
             'category_id' => 'nullable|exists:categories,id',
         ];
     }
@@ -59,12 +61,14 @@ class ProductRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'  => 'اسم المنتج مطلوب.',
-            'price.required' => 'سعر المنتج مطلوب.',
-            'sku.unique'     => 'SKU مستخدم بالفعل.',
-            'slug.unique'    => 'Slug مستخدم بالفعل.',
-            'category_id.exists' => 'التصنيف غير موجود.',
-            'main_image.image' => 'يجب أن تكون الصورة صورة صحيحة.',
+            'name.required'        => 'اسم المنتج مطلوب.',
+            'price.required'       => 'سعر المنتج مطلوب.',
+            'sku.unique'           => 'SKU مستخدم بالفعل.',
+            'slug.unique'          => 'Slug مستخدم بالفعل.',
+            'category_id.exists'   => 'التصنيف غير موجود.',
+            'main_image.image'     => 'يجب أن تكون الصورة صورة صحيحة.',
+            'main_image.mimes'     => 'صيغة الصورة غير مدعومة.',
+            'main_image.max'       => 'حجم الصورة يجب ألا يزيد عن 2 ميجا.',
         ];
     }
 
@@ -74,7 +78,7 @@ class ProductRequest extends FormRequest
             response()->json([
                 'status'  => false,
                 'message' => 'Validation errors',
-                'errors'  => $validator->errors()
+                'errors'  => $validator->errors(),
             ], 422)
         );
     }

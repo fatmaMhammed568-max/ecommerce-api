@@ -7,6 +7,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 
 class ProductService
 {
@@ -17,6 +18,7 @@ class ProductService
         $this->model = $model;
     }
 
+    /* ===================== List ===================== */
     public function indexProduct($search = null, $perPage = 10)
     {
         return $this->model
@@ -28,11 +30,12 @@ class ProductService
             ->paginate($perPage);
     }
 
+    /* ===================== Store ===================== */
     public function storeProduct(array $requestData)
     {
-        DB::beginTransaction();
-
         try {
+            DB::beginTransaction();
+
             $data = Arr::only($requestData, [
                 'sku',
                 'name',
@@ -44,23 +47,23 @@ class ProductService
                 'compare_price',
                 'cost_price',
                 'weight',
+                'quantity',
                 'dimensions',
-                'catogery_id', // ✅ نفس اسم العمود في SQL
+                'category_id',
             ]);
 
+            // المستخدم من السيشن
             $data['user_add_id'] = Auth::id();
 
-            // ✅ الصورة الأساسية → main_image
-            if (isset($requestData['main_image']) && $requestData['main_image'] instanceof \Illuminate\Http\UploadedFile) {
-                $folder = public_path('product');
-                if (!file_exists($folder)) {
-                    mkdir($folder, 0777, true);
-                }
-
-                $filename = uniqid('product_') . '.' . $requestData['main_image']->getClientOriginalExtension();
-                $requestData['main_image']->move($folder, $filename);
-
-                $data['main_image'] = 'product/' . $filename;
+            // رفع الصورة الأساسية
+            if (
+                isset($requestData['main_image']) &&
+                $requestData['main_image'] instanceof UploadedFile
+            ) {
+                $data['main_image'] = $this->uploadImage(
+                    $requestData['main_image'],
+                    'product'
+                );
             }
 
             $product = $this->model->create($data);
@@ -70,36 +73,40 @@ class ProductService
             return [
                 'status'  => true,
                 'message' => 'تم إنشاء المنتج بنجاح',
-                'data'    => $product
+                'data'    => $product,
             ];
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error($e->getMessage());
+            Log::error('Product Store Error: ' . $e->getMessage());
 
             return [
                 'status'  => false,
-                'message' => 'حدث خطأ أثناء إنشاء المنتج'
+                'message' => 'حدث خطأ أثناء إنشاء المنتج',
             ];
         }
     }
 
+    /* ===================== Show ===================== */
     public function editProduct($id)
     {
-        return $this->model->with(['images', 'variants.values'])->find($id);
+        return $this->model
+            ->with(['images', 'variants.values'])
+            ->find($id);
     }
 
+    /* ===================== Update ===================== */
     public function updateProduct(array $requestData, $id)
     {
-        DB::beginTransaction();
-
         try {
+            DB::beginTransaction();
+
             $product = $this->model->find($id);
 
             if (!$product) {
                 return [
-                    'status' => false,
-                    'message' => 'المنتج غير موجود'
+                    'status'  => false,
+                    'message' => 'المنتج غير موجود',
                 ];
             }
 
@@ -114,26 +121,27 @@ class ProductService
                 'compare_price',
                 'cost_price',
                 'weight',
+                'quantity',
                 'dimensions',
-                'catogery_id',
+                'category_id',
             ]);
 
             // تحديث الصورة الأساسية
-            if (isset($requestData['main_image']) && $requestData['main_image'] instanceof \Illuminate\Http\UploadedFile) {
-
-                if ($product->main_image && file_exists(public_path($product->main_image))) {
-                    unlink(public_path($product->main_image));
+            if (
+                isset($requestData['main_image']) &&
+                $requestData['main_image'] instanceof UploadedFile
+            ) {
+                if (
+                    $product->main_image &&
+                    file_exists(public_path($product->main_image))
+                ) {
+                    @unlink(public_path($product->main_image));
                 }
 
-                $folder = public_path('product');
-                if (!file_exists($folder)) {
-                    mkdir($folder, 0777, true);
-                }
-
-                $filename = uniqid('product_') . '.' . $requestData['main_image']->getClientOriginalExtension();
-                $requestData['main_image']->move($folder, $filename);
-
-                $data['main_image'] = 'product/' . $filename;
+                $data['main_image'] = $this->uploadImage(
+                    $requestData['main_image'],
+                    'product'
+                );
             }
 
             $product->update($data);
@@ -143,20 +151,21 @@ class ProductService
             return [
                 'status'  => true,
                 'message' => 'تم تحديث المنتج بنجاح',
-                'data'    => $product
+                'data'    => $product,
             ];
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error($e->getMessage());
+            Log::error('Product Update Error: ' . $e->getMessage());
 
             return [
                 'status'  => false,
-                'message' => 'حدث خطأ أثناء التحديث'
+                'message' => 'حدث خطأ أثناء التحديث',
             ];
         }
     }
 
+    /* ===================== Delete ===================== */
     public function destroyProduct($id)
     {
         try {
@@ -164,29 +173,47 @@ class ProductService
 
             if (!$product) {
                 return [
-                    'status' => false,
-                    'message' => 'المنتج غير موجود'
+                    'status'  => false,
+                    'message' => 'المنتج غير موجود',
                 ];
             }
 
-            if ($product->main_image && file_exists(public_path($product->main_image))) {
-                unlink(public_path($product->main_image));
+            if (
+                $product->main_image &&
+                file_exists(public_path($product->main_image))
+            ) {
+                @unlink(public_path($product->main_image));
             }
 
             $product->delete();
 
             return [
-                'status' => true,
-                'message' => 'تم حذف المنتج بنجاح'
+                'status'  => true,
+                'message' => 'تم حذف المنتج بنجاح',
             ];
 
         } catch (\Exception $e) {
-            Log::error($e->getMessage());
+            Log::error('Product Delete Error: ' . $e->getMessage());
 
             return [
-                'status' => false,
-                'message' => 'حدث خطأ أثناء الحذف'
+                'status'  => false,
+                'message' => 'حدث خطأ أثناء الحذف',
             ];
         }
+    }
+
+    /* ===================== Helpers ===================== */
+    private function uploadImage(UploadedFile $file, string $folder): string
+    {
+        $path = public_path($folder);
+
+        if (!file_exists($path)) {
+            mkdir($path, 0777, true);
+        }
+
+        $filename = uniqid($folder . '_') . '.' . $file->getClientOriginalExtension();
+        $file->move($path, $filename);
+
+        return $folder . '/' . $filename;
     }
 }

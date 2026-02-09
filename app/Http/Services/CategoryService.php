@@ -6,7 +6,6 @@ use App\Models\Category;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class CategoryService
 {
@@ -17,27 +16,33 @@ class CategoryService
         $this->model = $model;
     }
 
-    public function indexCategory()
+    // list + search + pagination
+    public function indexCategory($search = null, $perPage = 10)
     {
         return $this->model
             ->with('children')
-            ->whereNull('category_id')
-            ->get();
+            ->when($search, function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                      ->orWhere('slug', 'like', "%{$search}%");
+            })
+            ->paginate($perPage);
     }
 
+    // store
     public function storeCategory(array $requestData)
     {
         try {
             $data = Arr::only($requestData, [
                 'name',
+                'slug',
                 'note',
-                'category_id',
+                'category_id'
             ]);
 
-            $data['slug'] = Str::slug($data['name']);
             $data['user_add_id'] = Auth::id();
 
-            if (isset($requestData['image']) && $requestData['image'] instanceof \Illuminate\Http\UploadedFile) {
+            // image upload
+            if (isset($requestData['image'])) {
                 $folder = public_path('category');
                 if (!file_exists($folder)) {
                     mkdir($folder, 0777, true);
@@ -51,41 +56,45 @@ class CategoryService
             $category = $this->model->create($data);
 
             return [
-                'status' => true,
+                'status'  => true,
                 'message' => 'تم إنشاء القسم بنجاح',
-                'data' => $category
+                'data'    => $category
             ];
         } catch (\Exception $e) {
             Log::error($e->getMessage());
             return [
-                'status' => false,
+                'status'  => false,
                 'message' => 'حدث خطأ أثناء إنشاء القسم'
             ];
         }
     }
 
+    // show
+    public function showCategory($id)
+    {
+        return $this->model->with('children')->find($id);
+    }
+
+    // update
     public function updateCategory(array $requestData, $id)
     {
         $category = $this->model->find($id);
 
         if (!$category) {
             return [
-                'status' => false,
+                'status'  => false,
                 'message' => 'القسم غير موجود'
             ];
         }
 
         $data = Arr::only($requestData, [
             'name',
+            'slug',
             'note',
-            'category_id',
+            'category_id'
         ]);
 
-        if (isset($data['name'])) {
-            $data['slug'] = Str::slug($data['name']);
-        }
-
-        if (isset($requestData['image']) && $requestData['image'] instanceof \Illuminate\Http\UploadedFile) {
+        if (isset($requestData['image'])) {
             if ($category->image && file_exists(public_path($category->image))) {
                 unlink(public_path($category->image));
             }
@@ -103,19 +112,20 @@ class CategoryService
         $category->update($data);
 
         return [
-            'status' => true,
+            'status'  => true,
             'message' => 'تم تحديث القسم بنجاح',
-            'data' => $category
+            'data'    => $category
         ];
     }
 
+    // delete
     public function destroyCategory($id)
     {
         $category = $this->model->find($id);
 
         if (!$category) {
             return [
-                'status' => false,
+                'status'  => false,
                 'message' => 'القسم غير موجود'
             ];
         }
@@ -127,7 +137,7 @@ class CategoryService
         $category->delete();
 
         return [
-            'status' => true,
+            'status'  => true,
             'message' => 'تم حذف القسم بنجاح'
         ];
     }

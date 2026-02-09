@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
@@ -15,8 +16,16 @@ class CategoryRequest extends FormRequest
 
     public function rules(): array
     {
+        $categoryId = $this->route('id');
+
         return [
-            'name'        => 'required|string|max:255',
+            'name' => 'required|string|max:255',
+            'slug' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('categories')->ignore($categoryId),
+            ],
             'note'        => 'nullable|string',
             'image'       => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'category_id' => 'nullable|exists:categories,id',
@@ -26,8 +35,10 @@ class CategoryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'اسم القسم مطلوب',
-            'image.image'   => 'يجب أن يكون الملف صورة',
+            'name.required'  => 'اسم القسم مطلوب',
+            'slug.required'  => 'السلاج مطلوب',
+            'slug.unique'    => 'السلاج مستخدم بالفعل',
+            'image.image'    => 'يجب أن يكون الملف صورة',
             'category_id.exists' => 'القسم الأب غير موجود',
         ];
     }

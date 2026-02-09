@@ -16,6 +16,9 @@ class InterfaceController extends Controller
         $this->service = $service;
     }
 
+    /**
+     * تحقق اختياري من التوكن: لو موجود نرجع اليوزر، لا نرفض الطلب لو مش موجود
+     */
     private function getAuthUserFromRequest(Request $request)
     {
         $authHeader = $request->header('Authorization', '');
@@ -27,6 +30,10 @@ class InterfaceController extends Controller
         return $tokenModel ? $tokenModel->tokenable : null;
     }
 
+    /**
+     * GET /api/interface/categories
+     * عرض كل الأقسام
+     */
     public function categories(Request $request)
     {
         $categories = $this->service->getAllCategories();
@@ -40,6 +47,10 @@ class InterfaceController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/interface/categories/{id}
+     * تفاصيل قسم واحد
+     */
     public function showCategory($id, Request $request)
     {
         $category = $this->service->getCategoryById($id);
@@ -60,6 +71,11 @@ class InterfaceController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/interface/categories/{id}/products
+     * عرض منتجات القسم (paginated)
+     * Query params: perPage, search
+     */
     public function categoryProducts($id, Request $request)
     {
         $perPage = (int) $request->query('perPage', 10);
@@ -87,6 +103,11 @@ class InterfaceController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/interface/products
+     * عرض كل المنتجات (paginated)
+     * Query params: perPage, search, category_id
+     */
     public function products(Request $request)
     {
         $perPage = (int) $request->query('perPage', 10);
@@ -105,6 +126,10 @@ class InterfaceController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/interface/products/{id}
+     * تفاصيل منتج واحد
+     */
     public function showProduct($id, Request $request)
     {
         $product = $this->service->getProductById($id);
@@ -125,69 +150,83 @@ class InterfaceController extends Controller
             'auth_user' => $user,
         ]);
     }
+
+    /**
+     * POST /api/interface/orders
+     * إنشاء أوردر جديد
+     */
     public function storeOrder(Request $request)
-{
-    $user = $this->getAuthUserFromRequest($request);
-    if (!$user) {
+    {
+        $user = $this->getAuthUserFromRequest($request);
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'المستخدم غير مسجل'
+            ], 401);
+        }
+
+        $request->validate([
+            'items' => 'required|array',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|integer|min:1',
+        ]);
+
+        $order = $this->service->createOrder($user, $request->items);
+
         return response()->json([
-            'status' => false,
-            'message' => 'المستخدم غير مسجل'
-        ], 401);
+            'status' => true,
+            'message' => 'تم إنشاء الأوردر بنجاح',
+            'data' => $order
+        ]);
     }
 
-    $request->validate([
-        'items' => 'required|array',
-        'items.*.product_id' => 'required|exists:products,id',
-        'items.*.quantity' => 'required|integer|min:1',
-    ]);
+    /**
+     * GET /api/interface/orders
+     * عرض كل الأوردرات الخاصة بالمستخدم
+     */
+    public function orders(Request $request)
+    {
+        $user = $this->getAuthUserFromRequest($request);
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'المستخدم غير مسجل'
+            ], 401);
+        }
 
-    $order = $this->service->createOrder($user, $request->items);
+        $orders = $this->service->getUserOrders($user);
 
-    return response()->json([
-        'status' => true,
-        'message' => 'تم إنشاء الأوردر بنجاح',
-        'data' => $order
-    ]);
-}
-public function orders(Request $request)
-{
-    $user = $this->getAuthUserFromRequest($request);
-    if (!$user) {
         return response()->json([
-            'status' => false,
-            'message' => 'المستخدم غير مسجل'
-        ], 401);
+            'status' => true,
+            'data' => $orders
+        ]);
     }
 
-    $orders = $this->service->getUserOrders($user);
+    /**
+     * GET /api/interface/orders/{id}
+     * تفاصيل أوردر محدد
+     */
+    public function showOrder($id, Request $request)
+    {
+        $user = $this->getAuthUserFromRequest($request);
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'المستخدم غير مسجل'
+            ], 401);
+        }
 
-    return response()->json([
-        'status' => true,
-        'data' => $orders
-    ]);
-}
-public function showOrder($id, Request $request)
-{
-    $user = $this->getAuthUserFromRequest($request);
-    if (!$user) {
+        $order = $this->service->getOrderById($user, $id);
+        if (!$order) {
+            return response()->json([
+                'status' => false,
+                'message' => 'الأوردر غير موجود'
+            ], 404);
+        }
+
         return response()->json([
-            'status' => false,
-            'message' => 'المستخدم غير مسجل'
-        ], 401);
+            'status' => true,
+            'data' => $order
+        ]);
     }
-
-    $order = $this->service->getOrderById($user, $id);
-    if (!$order) {
-        return response()->json([
-            'status' => false,
-            'message' => 'الأوردر غير موجود'
-        ], 404);
-    }
-
-    return response()->json([
-        'status' => true,
-        'data' => $order
-    ]);
-}
-
 }
