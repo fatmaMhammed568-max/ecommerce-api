@@ -60,11 +60,11 @@ class CheckTokenPermission
             ], 401);
         }
 
-        // تحقق من كونه أدمن (role = 1)
+        // ✅ تحقق من كونه أدمن (role = 1)
         if ((int)$user->role !== 1) {
             return response()->json([
                 'status' => false,
-                'message' => 'ليس لديك الصلاحية للوصول ',
+                'message' => 'ليس لديك الصلاحية للوصول',
             ], 403);
         }
 

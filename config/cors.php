@@ -1,26 +1,22 @@
 <?php
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Cross-Origin Resource Sharing (CORS) Configuration
     |--------------------------------------------------------------------------
-    |
-    | Here you may configure your settings for cross-origin resource sharing
-    | or "CORS". This determines what cross-origin operations may execute
-    | in web browsers. You are free to adjust these settings as needed.
-    |
-    | To learn more: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS
-    |
     */
 
-
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie', 'login', 'register', 'logout', '*'],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost:3000'], // لا تستخدم * عند credentials = true
+    'allowed_origins' => [
+        'http://localhost:3000',  // ✅ البورت الصحيح
+        'http://localhost:3001',
+        'http://localhost:3002',
+        'http://localhost',       // هذا اللي بيسبب المشكلة
+    ],
 
     'allowed_origins_patterns' => [],
 
@@ -30,7 +26,5 @@ return [
 
     'max_age' => 0,
 
-    'supports_credentials' => true,
-
+    'supports_credentials' => true, // ✅ لازم تكون true
 ];
-
